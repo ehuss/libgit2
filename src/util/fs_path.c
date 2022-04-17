@@ -1879,6 +1879,20 @@ static int file_owner_sid(PSID *out, const char *path)
 	return error;
 }
 
+void print_username(PSID psid) {
+	DWORD cc_name = 0;
+	DWORD cc_domainname = 0;
+	SID_NAME_USE pe_use = 0;
+	LookupAccountSidW(NULL, psid, NULL, &cc_name, NULL, &cc_domainname, &pe_use);
+	WCHAR *name = malloc(cc_name * 2);
+	WCHAR *domainname = malloc(cc_domainname * 2);
+	if (!LookupAccountSidW(NULL, psid, name, &cc_name, domainname, &cc_domainname, &pe_use)) {
+		printf("failed to lookup account");
+		return;
+	}
+	printf("name=%ls\n", name);
+}
+
 int git_fs_path_owner_is_current_user(bool *out, const char *path)
 {
 	PSID owner_sid = NULL, user_sid = NULL;
@@ -1888,12 +1902,18 @@ int git_fs_path_owner_is_current_user(bool *out, const char *path)
 		*out = (mock_owner == GIT_FS_PATH_MOCK_OWNER_CURRENT_USER);
 		return 0;
 	}
+	printf("check path is user %s\n", path);
 
 	if ((error = file_owner_sid(&owner_sid, path)) < 0 ||
 	    (error = current_user_sid(&user_sid)) < 0)
 		goto done;
 
 	*out = EqualSid(owner_sid, user_sid);
+	printf("EqualSid=%d\n", *out);
+	if (!*out) {
+		print_username(owner_sid);
+		print_username(user_sid);
+	}
 	error = 0;
 
 done:
