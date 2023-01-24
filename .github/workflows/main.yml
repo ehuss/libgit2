@@ -141,6 +141,13 @@ jobs:
             BUILD_TEMP: D:\Temp
             SKIP_SSH_TESTS: true
             SKIP_NEGOTIATE_TESTS: true
+            GITTEST_GITHUB_SSH_KEY: |
+              ${{ secrets.GITTEST_GITHUB_SSH_KEY }}
+            GITTEST_GITHUB_SSH_PUBKEY: |
+              ${{ secrets.GITTEST_GITHUB_SSH_PUBKEY }}
+            GITTEST_GITHUB_SSH_PASSPHRASE: ${{ secrets.GITTEST_GITHUB_SSH_PASSPHRASE }}
+            GITTEST_GITHUB_SSH_REMOTE_HOSTKEY: |
+              ${{ secrets.GITTEST_GITHUB_SSH_REMOTE_HOSTKEY }}
         - name: "Windows (x86, Visual Studio)"
           id: windows-x86-vs
           os: windows-2019
