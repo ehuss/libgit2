@@ -141,13 +141,6 @@ jobs:
             BUILD_TEMP: D:\Temp
             SKIP_SSH_TESTS: true
             SKIP_NEGOTIATE_TESTS: true
-            GITTEST_GITHUB_SSH_KEY: |
-              ${{ secrets.GITTEST_GITHUB_SSH_KEY }}
-            GITTEST_GITHUB_SSH_PUBKEY: |
-              ${{ secrets.GITTEST_GITHUB_SSH_PUBKEY }}
-            GITTEST_GITHUB_SSH_PASSPHRASE: ${{ secrets.GITTEST_GITHUB_SSH_PASSPHRASE }}
-            GITTEST_GITHUB_SSH_REMOTE_HOSTKEY: |
-              ${{ secrets.GITTEST_GITHUB_SSH_REMOTE_HOSTKEY }}
         - name: "Windows (x86, Visual Studio)"
           id: windows-x86-vs
           os: windows-2019
@@ -294,6 +287,10 @@ jobs:
     - name: Build and test
       run: |
         export GITTEST_NEGOTIATE_PASSWORD="${{ secrets.GITTEST_NEGOTIATE_PASSWORD }}"
+        export GITTEST_GITHUB_SSH_KEY="${{ secrets.GITTEST_GITHUB_SSH_KEY }}"
+        export GITTEST_GITHUB_SSH_PUBKEY="${{ secrets.GITTEST_GITHUB_SSH_PUBKEY }}"
+        export GITTEST_GITHUB_SSH_PASSPHRASE="${{ secrets.GITTEST_GITHUB_SSH_PASSPHRASE }}"
+        export GITTEST_GITHUB_SSH_REMOTE_HOSTKEY="${{ secrets.GITTEST_GITHUB_SSH_REMOTE_HOSTKEY }}"
 
         if [ -n "${{ matrix.platform.container.name }}" ]; then
           mkdir build
