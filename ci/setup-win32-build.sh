@@ -11,9 +11,9 @@ BUILD_TEMP=$(cygpath $BUILD_TEMP)
 
 case "$ARCH" in
 	amd64)
-		LIBSSH2_URI="https://github.com/libgit2/ci-dependencies/releases/download/2023-01-27/libssh2-20230126-amd64.zip";;
+		LIBSSH2_URI="https://github.com/libgit2/ci-dependencies/releases/download/2023-01-27-v2/libssh2-20230127-amd64.zip";;
 	x86)
-		LIBSSH2_URI="https://github.com/libgit2/ci-dependencies/releases/download/2023-01-27/libssh2-20230126-x86.zip";;
+		LIBSSH2_URI="https://github.com/libgit2/ci-dependencies/releases/download/2023-01-27-v2/libssh2-20230127-x86.zip";;
 esac
 
 if [ -z "$LIBSSH2_URI" ]; then
