@@ -115,7 +115,7 @@ static int ssh_stream_read(
 	size_t buf_size,
 	size_t *bytes_read)
 {
-	int rc;
+	ssize_t rc;
 	ssh_stream *s = GIT_CONTAINER_OF(stream, ssh_stream, parent);
 
 	*bytes_read = 0;
@@ -438,6 +438,7 @@ static int load_known_hosts(LIBSSH2_KNOWNHOSTS **hosts, LIBSSH2_SESSION *session
 
 	GIT_ASSERT_ARG(hosts);
 
+	// fprintf(stderr, "load_known_hosts\n");
 	if ((error = git_sysdir_expand_homedir_file(&sshdir, SSH_DIR)) < 0 ||
 	    (error = git_str_joinpath(&path, git_str_cstr(&sshdir), KNOWN_HOSTS_FILE)) < 0)
 		goto out;
@@ -452,11 +453,16 @@ static int load_known_hosts(LIBSSH2_KNOWNHOSTS **hosts, LIBSSH2_SESSION *session
 	 * Try to read the file and consider not finding it as not trusting the
 	 * host rather than an error.
 	 */
+	// fprintf(stderr, "load from %s\n", git_str_cstr(&path));
 	error = libssh2_knownhost_readfile(known_hosts, git_str_cstr(&path), LIBSSH2_KNOWNHOST_FILE_OPENSSH);
-	if (error == LIBSSH2_ERROR_FILE)
+	if (error == LIBSSH2_ERROR_FILE){
+		// fprintf(stderr, "LIBSSH2_ERROR_FILE\n");
 		error = 0;
-	if (error < 0)
+	}
+	if (error < 0){
+		// fprintf(stderr, "error reading\n");
 		ssh_error(session, "error reading known_hosts");
+	}
 
 out:
 	*hosts = known_hosts;
@@ -507,14 +513,20 @@ static const char *find_hostkey_preference(LIBSSH2_KNOWNHOSTS *known_hosts, cons
 	const char key = '\0';
 	int error;
 
+    // return "rsa-sha2-512,rsa-sha2-256,ssh-rsa";
+
 	/*
 	 * In case of mismatch, we can find the type of key from known_hosts in
 	 * the returned host's information as it means that an entry was found
 	 * but our nonsense key obviously didn't match.
 	 */
+	// fprintf(stderr, "find preferred key type\n");
 	error = libssh2_knownhost_checkp(known_hosts, hostname, port, &key, 1, type, &host);
-	if (error == LIBSSH2_KNOWNHOST_CHECK_MISMATCH)
-		return hostkey_type_to_string(host->typemask & LIBSSH2_KNOWNHOST_KEY_MASK);
+	if (error == LIBSSH2_KNOWNHOST_CHECK_MISMATCH){
+		const char *res =  hostkey_type_to_string(host->typemask & LIBSSH2_KNOWNHOST_KEY_MASK);
+		// fprintf(stderr, "mismatch using %s\n", res);
+		return res;
+	}
 
 	return NULL;
 }
@@ -540,14 +552,19 @@ static int _git_ssh_session_create(
 		git_error_set(GIT_ERROR_NET, "failed to initialize SSH session");
 		return -1;
 	}
+    // libssh2_trace(s, LIBSSH2_TRACE_KEX | LIBSSH2_TRACE_AUTH | LIBSSH2_TRACE_CONN | LIBSSH2_TRACE_SCP | LIBSSH2_TRACE_SFTP | LIBSSH2_TRACE_ERROR | LIBSSH2_TRACE_PUBLICKEY);
 
+	// fprintf(stderr, "git_ssh_session_create load known hosts\n");
 	if ((rc = load_known_hosts(&known_hosts, s)) < 0) {
 		ssh_error(s, "error loading known_hosts");
+		// fprintf(stderr, "failed to load\n");
 		libssh2_session_free(s);
 		return -1;
 	}
 
+	// fprintf(stderr, "set key preference\n");
 	if ((keytype = find_hostkey_preference(known_hosts, hostname, port)) != NULL) {
+		// fprintf(stderr, "keytype=%s\n", keytype);
 		do {
 			rc = libssh2_session_method_pref(s, LIBSSH2_METHOD_HOSTKEY, keytype);
 		} while (LIBSSH2_ERROR_EAGAIN == rc || LIBSSH2_ERROR_TIMEOUT == rc);
@@ -556,7 +573,7 @@ static int _git_ssh_session_create(
 			goto on_error;
 		}
 	}
-
+	// fprintf(stderr, "handshake\n");
 
 	do {
 		rc = libssh2_session_handshake(s, socket->s);
@@ -634,9 +651,12 @@ static int check_against_known_hosts(
 {
 	int check, typemask, ret = 0;
 	struct libssh2_knownhost *host = NULL;
+	// fprintf(stderr, "check against known hosts\n");
 
-	if (known_hosts == NULL)
+	if (known_hosts == NULL) {
+		// fprintf(stderr, "no known_hosts\n");
 		return 0;
+	}
 
 	typemask = fingerprint_type_mask(key_type);
 	check = libssh2_knownhost_checkp(known_hosts, hostname, port, key, key_len, typemask, &host);
@@ -646,6 +666,7 @@ static int check_against_known_hosts(
 	}
 
 	ret = check == LIBSSH2_KNOWNHOST_CHECK_MATCH ? 1 : 0;
+	// fprintf(stderr, "check result %d\n", ret);
 
 	return ret;
 }
@@ -669,13 +690,16 @@ static int check_certificate(
 	size_t cert_len;
 	int cert_type, cert_valid = 0, error = 0;
 
+	// fprintf(stderr, "check_certificate\n");
 	if ((key = libssh2_session_hostkey(session, &cert_len, &cert_type)) == NULL) {
 		ssh_error(session, "failed to retrieve hostkey");
 		return -1;
 	}
 
-	if ((cert_valid = check_against_known_hosts(session, known_hosts, host, port, key, cert_len, cert_type)) < 0)
+	if ((cert_valid = check_against_known_hosts(session, known_hosts, host, port, key, cert_len, cert_type)) < 0){
+		// fprintf(stderr, "known_hosts check failed\n");
 		return -1;
+	}
 
 	cert.parent.cert_type = GIT_CERT_HOSTKEY_LIBSSH2;
 	if (key != NULL) {
@@ -1005,7 +1029,7 @@ static int list_auth_methods(int *out, LIBSSH2_SESSION *session, const char *use
 
 	*out = 0;
 
-	list = libssh2_userauth_list(session, username, strlen(username));
+	list = libssh2_userauth_list(session, username, (unsigned int)strlen(username));
 
 	/* either error, or the remote accepts NONE auth, which is bizarre, let's punt */
 	if (list == NULL && !libssh2_userauth_authenticated(session)) {

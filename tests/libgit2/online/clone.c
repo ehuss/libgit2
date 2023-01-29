@@ -617,11 +617,11 @@ static int github_credentials(
 void test_online_clone__ssh_github(void)
 {
 #if !defined(GIT_SSH) || !defined(GIT_SSH_MEMORY_CREDENTIALS)
-	clar__skip();
+	cl_fail("no ssh");
 #endif
 
 	if (!_github_ssh_pubkey || !_github_ssh_privkey)
-		clar__skip();
+		cl_fail("no key");
 
 	cl_fake_homedir(NULL);
 

@@ -5,7 +5,7 @@
 # SOURCE_DIR: Set to the directory of the libgit2 source (optional)
 #     If not set, it will be derived relative to this script.
 
-set -e
+set -ex
 
 SOURCE_DIR=${SOURCE_DIR:-$( cd "$( dirname "${BASH_SOURCE[0]}" )" && dirname $( pwd ) )}
 BUILD_DIR=$(pwd)
@@ -16,6 +16,8 @@ CMAKE_GENERATOR=${CMAKE_GENERATOR:-Unix Makefiles}
 if [[ "$(uname -s)" == MINGW* ]]; then
 	BUILD_PATH=$(cygpath "$BUILD_PATH")
 fi
+
+BUILD_PATH=/d/Temp/libssh2/bin:$BUILD_PATH
 
 indent() { sed "s/^/    /"; }
 
